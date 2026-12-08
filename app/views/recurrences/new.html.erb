@@ -1,0 +1,40 @@
+<% content_for :title, "Conta recorrente" %>
+
+<main>
+  <h1>Cadastrar conta recorrente</h1>
+  <p>A categoria define o pote. O pote não é escolhido na conta.</p>
+
+  <% if @recurrence.errors.any? %>
+    <p role="alert"><%= @recurrence.errors.full_messages.to_sentence %></p>
+  <% end %>
+
+  <%= form_with url: recurrences_path, method: :post do |form| %>
+    <div>
+      <%= form.label :category_id, "Categoria" %>
+      <%= form.collection_select :category_id, @categories, :id, ->(category) { "#{category.name} — #{category.pot.name}" }, { prompt: "Selecione" }, required: true %>
+    </div>
+    <div>
+      <%= form.label :amount, "Valor (R$)" %>
+      <%= form.text_field :amount, inputmode: "decimal", placeholder: "1200,00", required: true %>
+    </div>
+    <div>
+      <%= form.label :due_day, "Dia de vencimento" %>
+      <%= form.number_field :due_day, min: 1, max: 31, required: true %>
+    </div>
+    <div>
+      <%= form.label :starts_on, "Vigência inicial" %>
+      <%= form.date_field :starts_on, required: true %>
+    </div>
+    <div>
+      <%= form.label :ends_on, "Vigência final (opcional)" %>
+      <%= form.date_field :ends_on %>
+    </div>
+    <div>
+      <%= form.label :budget_month_id, "Gerar também para" %>
+      <%= form.collection_select :budget_month_id, @budget_months, :id, ->(month) { l(month.competence, format: "%B de %Y") }, { prompt: "Não gerar agora" } %>
+    </div>
+    <%= form.submit "Salvar recorrência" %>
+  <% end %>
+
+  <p><%= link_to "Voltar", root_path %></p>
+</main>

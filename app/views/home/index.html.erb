@@ -2,6 +2,21 @@
 
 <main>
   <h1>Orçamento Familiar</h1>
-  <p>O bootstrap do Orçamento Familiar está pronto.</p>
-  <p>Os fluxos de orçamento ainda serão implementados.</p>
+  <p>Primeiro corte: abrir um mês, distribuir a renda, programar recorrências e consultar a margem por pote.</p>
+
+  <nav aria-label="Fluxos do orçamento">
+    <%= link_to "Abrir um mês", new_budget_month_path %>
+    <%= link_to "Cadastrar conta recorrente", new_recurrence_path %>
+  </nav>
+
+  <% if @budget_months.any? %>
+    <h2>Meses abertos</h2>
+    <ul>
+      <% @budget_months.each do |budget_month| %>
+        <li><%= link_to l(budget_month.competence, format: "%B de %Y"), budget_month_path(budget_month) %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p>Nenhum mês aberto ainda. Use dados fictícios para experimentar o fluxo.</p>
+  <% end %>
 </main>

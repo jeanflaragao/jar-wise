@@ -1,0 +1,24 @@
+"pt-BR":
+  date:
+    month_names: [~, janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]
+    formats:
+      default: "%d/%m/%Y"
+  time:
+    formats:
+      default: "%d/%m/%Y %H:%M"
+  number:
+    currency:
+      format:
+        delimiter: "."
+        separator: ","
+        format: "%u%n"
+        unit: "R$"
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      record_invalid: "A validação falhou: %{errors}"
+  activerecord:
+    errors:
+      messages:
+        record_invalid: "A validação falhou: %{errors}"
+        taken: "já está em uso"

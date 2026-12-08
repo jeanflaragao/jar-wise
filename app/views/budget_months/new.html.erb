@@ -1,0 +1,24 @@
+<% content_for :title, "Abrir mês" %>
+
+<main>
+  <h1>Abrir mês</h1>
+  <p>A renda será distribuída automaticamente pelos seis potes.</p>
+
+  <% if @budget_month.errors.any? %>
+    <p role="alert"><%= @budget_month.errors.full_messages.to_sentence %></p>
+  <% end %>
+
+  <%= form_with url: budget_months_path, method: :post do |form| %>
+    <div>
+      <%= form.label :competence, "Competência" %>
+      <%= form.month_field :competence, value: @budget_month.competence&.strftime("%Y-%m"), required: true %>
+    </div>
+    <div>
+      <%= form.label :income, "Renda prevista (R$)" %>
+      <%= form.text_field :income, inputmode: "decimal", placeholder: "2000,00", required: true %>
+    </div>
+    <%= form.submit "Abrir mês" %>
+  <% end %>
+
+  <p><%= link_to "Voltar", root_path %></p>
+</main>

@@ -1,0 +1,41 @@
+<% content_for :title, "Meu mês" %>
+
+<main>
+  <h1><%= l(@budget_month.competence, format: "%B de %Y") %></h1>
+  <p>Renda prevista: <%= number_to_currency(@budget_month.income_cents / 100.0) %></p>
+  <% if notice %><p role="status"><%= notice %></p><% end %>
+
+  <%= form_with url: generate_obligations_budget_month_path(@budget_month), method: :post do |form| %>
+    <%= form.submit "Gerar recorrências deste mês" %>
+  <% end %>
+
+  <nav aria-label="Potes">
+    <% @pots.each do |pot| %>
+      <%= link_to pot.name, budget_month_path(@budget_month, pot: pot.slug), aria: { current: ("page" if pot == @selected_pot) } %>
+    <% end %>
+  </nav>
+
+  <section aria-labelledby="pot-title">
+    <h2 id="pot-title"><%= @selected_pot.name %></h2>
+    <dl>
+      <dt>Limite alocado</dt><dd><%= number_to_currency(@allocation.allocated_cents / 100.0) %></dd>
+      <dt>Obrigações abertas</dt><dd><%= number_to_currency(@open_cents / 100.0) %></dd>
+      <dt>Realizados</dt><dd><%= number_to_currency(@realized_cents / 100.0) %></dd>
+      <dt>Margem</dt><dd><%= number_to_currency(@margin_cents / 100.0) %></dd>
+    </dl>
+
+    <h3>Itens</h3>
+    <% if @obligations.any? %>
+      <ul>
+        <% @obligations.each do |obligation| %>
+          <li><%= obligation.category.name %> — <%= l(obligation.due_on) %> — <%= number_to_currency(obligation.amount_cents / 100.0) %> (<%= { "open" => "aberta", "realized" => "realizada" }.fetch(obligation.status, "estado inválido") %>)</li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p>Nenhuma obrigação neste pote.</p>
+    <% end %>
+  </section>
+
+  <p><%= link_to "Cadastrar conta recorrente", new_recurrence_path(budget_month_id: @budget_month.id) %></p>
+  <p><%= link_to "Voltar para início", root_path %></p>
+</main>

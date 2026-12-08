@@ -7,3 +7,10 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+household = Household.find_or_create_by!(slug: Household::DEFAULT_SLUG) do |record|
+  record.name = "Casa demonstração"
+end
+Pot.seed_defaults!
+necessidades = Pot.find_by!(slug: "necessidades")
+Category.find_or_create_by!(household: household, name: "Colégio") { |category| category.pot = necessidades }
