@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -19,10 +19,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "created_at", null: false
     t.bigint "household_id", null: false
     t.bigint "income_cents", null: false
+    t.bigint "opening_balance_cents"
     t.datetime "updated_at", null: false
     t.index ["household_id", "competence"], name: "index_budget_months_on_household_id_and_competence", unique: true
     t.index ["household_id"], name: "index_budget_months_on_household_id"
     t.check_constraint "income_cents > 0", name: "budget_months_income_positive"
+    t.check_constraint "opening_balance_cents >= 0", name: "budget_months_opening_balance_nonnegative"
+  end
+
+  create_table "cash_movements", force: :cascade do |t|
+    t.bigint "adjustment_cents", default: 0, null: false
+    t.bigint "amount_cents", null: false
+    t.bigint "budget_month_id", null: false
+    t.datetime "created_at", null: false
+    t.string "description", null: false
+    t.string "direction", null: false
+    t.date "effective_on", null: false
+    t.bigint "household_id", null: false
+    t.string "idempotency_key", null: false
+    t.bigint "nominal_amount_cents", null: false
+    t.bigint "obligation_id"
+    t.string "state", default: "planned", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_month_id", "effective_on"], name: "index_cash_movements_on_budget_month_id_and_effective_on"
+    t.index ["budget_month_id"], name: "index_cash_movements_on_budget_month_id"
+    t.index ["household_id"], name: "index_cash_movements_on_household_id"
+    t.index ["idempotency_key"], name: "index_cash_movements_on_idempotency_key", unique: true
+    t.index ["obligation_id"], name: "index_cash_movements_on_obligation_id", unique: true, where: "(obligation_id IS NOT NULL)"
+    t.check_constraint "adjustment_cents = (amount_cents - nominal_amount_cents)", name: "cash_movements_adjustment_consistent"
+    t.check_constraint "amount_cents > 0", name: "cash_movements_amount_positive"
+    t.check_constraint "direction::text = ANY (ARRAY['inflow'::character varying::text, 'outflow'::character varying::text])", name: "cash_movements_direction_valid"
+    t.check_constraint "nominal_amount_cents > 0", name: "cash_movements_nominal_amount_positive"
+    t.check_constraint "state::text = ANY (ARRAY['planned'::character varying::text, 'confirmed'::character varying::text])", name: "cash_movements_state_valid"
   end
 
   create_table "categories", force: :cascade do |t|
@@ -99,6 +127,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   end
 
   add_foreign_key "budget_months", "households"
+  add_foreign_key "cash_movements", "budget_months"
+  add_foreign_key "cash_movements", "households"
+  add_foreign_key "cash_movements", "obligations"
   add_foreign_key "categories", "households"
   add_foreign_key "categories", "pots"
   add_foreign_key "obligations", "budget_months"

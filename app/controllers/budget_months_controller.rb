@@ -15,7 +15,12 @@ class BudgetMonthsController < ApplicationController
     end
 
     income_cents = parse_money_to_cents(params.require(:income))
-    @budget_month = demo_household.budget_months.build(competence: competence, income_cents: income_cents)
+    opening_balance_cents = parse_optional_money_to_cents(params[:opening_balance])
+    @budget_month = demo_household.budget_months.build(
+      competence: competence,
+      income_cents: income_cents,
+      opening_balance_cents: opening_balance_cents
+    )
     BudgetMonth.transaction do
       @budget_month.save!
       @budget_month.allocate_default_pots!
@@ -35,6 +40,19 @@ class BudgetMonthsController < ApplicationController
     @open_cents = @obligations.open.sum(:amount_cents)
     @realized_cents = @obligations.where(status: "realized").sum(:amount_cents)
     @margin_cents = @allocation.allocated_cents - @open_cents - @realized_cents
+    @cash_movements = @budget_month.cash_movements.order(:effective_on, :id)
+    @planned_inflows = @cash_movements.planned.inflows
+    @confirmed_movements = @cash_movements.confirmed
+    @confirmed_balance_cents = @budget_month.confirmed_balance_cents
+    @entry_movement = @budget_month.cash_movements.build(
+      household: @budget_month.household,
+      direction: "inflow",
+      state: "planned",
+      effective_on: @budget_month.competence,
+      description: "",
+      idempotency_key: SecureRandom.uuid
+    )
+    @open_obligations = @budget_month.obligations.open.includes(:category).order(:due_on, :id)
   end
 
   def generate_obligations

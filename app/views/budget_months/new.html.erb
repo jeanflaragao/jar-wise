@@ -17,6 +17,10 @@
       <%= form.label :income, "Renda prevista (R$)" %>
       <%= form.text_field :income, inputmode: "decimal", placeholder: "2000,00", required: true %>
     </div>
+    <div>
+      <%= form.label :opening_balance, "Saldo inicial (R$, opcional)" %>
+      <%= form.text_field :opening_balance, inputmode: "decimal", placeholder: "não informado" %>
+    </div>
     <%= form.submit "Abrir mês" %>
   <% end %>
 

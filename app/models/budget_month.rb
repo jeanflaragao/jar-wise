@@ -2,10 +2,12 @@ class BudgetMonth < ApplicationRecord
   belongs_to :household
   has_many :pot_allocations, dependent: :destroy
   has_many :obligations, dependent: :destroy
+  has_many :cash_movements, dependent: :destroy
 
   validates :competence, :income_cents, presence: true
   validates :competence, uniqueness: { scope: :household_id }
   validates :income_cents, numericality: { only_integer: true, greater_than: 0 }
+  validates :opening_balance_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
 
   def allocate_default_pots!
     allocate!(percentages: Pot::DEFAULT_ALLOCATION_BPS)
@@ -43,6 +45,45 @@ class BudgetMonth < ApplicationRecord
 
   def open_obligations_for(pot)
     obligations.where(pot: pot, status: "open").sum(:amount_cents)
+  end
+
+  def confirmed_balance_cents
+    return if opening_balance_cents.nil?
+
+    opening_balance_cents + cash_movements.confirmed.inflows.sum(:amount_cents) - cash_movements.confirmed.outflows.sum(:amount_cents)
+  end
+
+  def cash_projection
+    return if opening_balance_cents.nil?
+
+    next_inflow_on = cash_movements.planned.inflows.where("effective_on >= ?", competence).minimum(:effective_on)
+    horizon_on = next_inflow_on || competence.end_of_month
+    horizon_on = competence.end_of_month if horizon_on < competence
+    events_by_date = Hash.new { |events, date| events[date] = [] }
+
+    cash_movements.where(effective_on: competence..horizon_on).find_each do |movement|
+      events_by_date[movement.effective_on] << [movement.direction, movement.amount_cents]
+    end
+    obligations.open.where(due_on: competence..horizon_on).find_each do |obligation|
+      events_by_date[obligation.due_on] << ["outflow", obligation.amount_cents]
+    end
+
+    balance_cents = opening_balance_cents
+    minimum_balance_cents = opening_balance_cents
+    coincident_dates = []
+    (competence..horizon_on).each do |date|
+      events = events_by_date[date]
+      directions = events.map(&:first)
+      coincident_dates << date if directions.include?("inflow") && directions.include?("outflow")
+      balance_cents += events.sum { |direction, amount| direction == "inflow" ? amount : -amount }
+      minimum_balance_cents = [minimum_balance_cents, balance_cents].min
+    end
+
+    {
+      horizon_on: horizon_on,
+      minimum_balance_cents: minimum_balance_cents,
+      coincident_dates: coincident_dates
+    }
   end
 
   private

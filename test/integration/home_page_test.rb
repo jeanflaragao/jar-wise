@@ -6,7 +6,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "Orçamento Familiar"
-    assert_select "p", /abrir um mês, distribuir a renda/
+    assert_select "p", /entradas previstas do caixa real confirmado/
     assert_select "nav", /Abrir um mês/
   end
 end

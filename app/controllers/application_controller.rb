@@ -21,4 +21,17 @@ class ApplicationController < ActionController::Base
   rescue ArgumentError, TypeError
     raise ArgumentError, "informe um valor válido"
   end
+
+  def parse_optional_money_to_cents(value)
+    return if value.blank?
+
+    raw = value.to_s.strip
+    normalized = raw.include?(",") ? raw.delete(".").tr(",", ".") : raw
+    cents = (BigDecimal(normalized) * 100).round(0).to_i
+    raise ArgumentError, "informe um valor não negativo" unless cents >= 0
+
+    cents
+  rescue ArgumentError, TypeError
+    raise ArgumentError, "informe um valor válido"
+  end
 end

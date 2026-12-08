@@ -3,7 +3,6 @@
 <main>
   <h1><%= l(@budget_month.competence, format: "%B de %Y") %></h1>
   <p>Renda prevista: <%= number_to_currency(@budget_month.income_cents / 100.0) %></p>
-  <% if notice %><p role="status"><%= notice %></p><% end %>
 
   <%= form_with url: generate_obligations_budget_month_path(@budget_month), method: :post do |form| %>
     <%= form.submit "Gerar recorrências deste mês" %>
@@ -33,6 +32,93 @@
       </ul>
     <% else %>
       <p>Nenhuma obrigação neste pote.</p>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="cash-title">
+    <h2 id="cash-title">Meu mês — caixa</h2>
+    <dl>
+      <dt>Saldo inicial</dt>
+      <dd><%= @budget_month.opening_balance_cents.nil? ? "não informado" : number_to_currency(@budget_month.opening_balance_cents / 100.0) %></dd>
+      <dt>Saldo real confirmado</dt>
+      <dd><%= @confirmed_balance_cents.nil? ? "não informado" : number_to_currency(@confirmed_balance_cents / 100.0) %></dd>
+    </dl>
+
+    <% projection = @budget_month.cash_projection %>
+    <% if projection %>
+      <h3>Projeção mínima</h3>
+      <dl>
+        <dt>Menor saldo diário projetado</dt>
+        <dd><%= number_to_currency(projection[:minimum_balance_cents] / 100.0) %></dd>
+        <dt>Horizonte</dt>
+        <dd>até <%= l(projection[:horizon_on]) %></dd>
+      </dl>
+      <% if projection[:coincident_dates].any? %>
+        <p role="alert">Há entrada e saída no mesmo dia, sem ordem de disponibilidade presumida: <%= projection[:coincident_dates].map { |date| l(date) }.to_sentence %>.</p>
+      <% end %>
+    <% end %>
+
+    <h3>Nova entrada prevista</h3>
+    <p>Entradas previstas são estimativas e não entram no saldo real até serem confirmadas.</p>
+    <%= form_with url: budget_month_cash_movements_path(@budget_month), method: :post do |form| %>
+      <%= form.hidden_field :idempotency_key, value: @entry_movement.idempotency_key %>
+      <div><%= form.label :amount, "Valor (R$)" %><%= form.text_field :amount, inputmode: "decimal", required: true %></div>
+      <div><%= form.label :effective_on, "Data efetiva prevista" %><%= form.date_field :effective_on, value: @entry_movement.effective_on, required: true %></div>
+      <div><%= form.label :description, "Descrição" %><%= form.text_field :description, required: true %></div>
+      <%= form.submit "Cadastrar entrada prevista" %>
+    <% end %>
+
+    <h3>Entradas previstas</h3>
+    <% if @planned_inflows.any? %>
+      <ul>
+        <% @planned_inflows.each do |movement| %>
+          <li>
+            <%= movement.description %> — <%= l(movement.effective_on) %> — <%= number_to_currency(movement.amount_cents / 100.0) %> (estimativa)
+            <%= form_with url: confirm_cash_movement_budget_month_path(@budget_month), method: :post do |form| %>
+              <%= form.hidden_field :movement_id, value: movement.id %>
+              <%= form.text_field :amount, value: number_to_currency(movement.amount_cents / 100.0), inputmode: "decimal", aria: { label: "Valor efetivo" } %>
+              <%= form.date_field :effective_on, value: movement.effective_on, aria: { label: "Data efetiva" } %>
+              <%= form.submit "Confirmar entrada" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p>Nenhuma entrada prevista.</p>
+    <% end %>
+
+    <h3>Movimentos confirmados</h3>
+    <% if @confirmed_movements.any? %>
+      <ul>
+        <% @confirmed_movements.each do |movement| %>
+          <li>
+            <%= movement.description %> — <%= l(movement.effective_on) %> — <%= movement.direction == "inflow" ? "+" : "−" %><%= number_to_currency(movement.amount_cents / 100.0) %>
+            <% if movement.adjustment_cents != 0 %>(ajuste: <%= number_to_currency(movement.adjustment_cents / 100.0) %>)<% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p>Nenhum movimento confirmado.</p>
+    <% end %>
+
+    <h3>Pagamentos de obrigações abertas</h3>
+    <% if @open_obligations.any? %>
+      <ul>
+        <% @open_obligations.each do |obligation| %>
+          <li>
+            <%= obligation.category.name %> — vencimento <%= l(obligation.due_on) %> — nominal <%= number_to_currency(obligation.amount_cents / 100.0) %>
+            <%= form_with url: payments_budget_month_path(@budget_month), method: :post do |form| %>
+              <%= form.hidden_field :obligation_id, value: obligation.id %>
+              <%= form.hidden_field :idempotency_key, value: "payment-#{obligation.id}" %>
+              <%= form.text_field :amount, value: number_to_currency(obligation.amount_cents / 100.0), inputmode: "decimal", aria: { label: "Valor efetivo do pagamento" } %>
+              <%= form.date_field :effective_on, value: obligation.due_on, aria: { label: "Data efetiva do pagamento" } %>
+              <%= form.submit "Registrar pagamento" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p>Nenhuma obrigação aberta.</p>
     <% end %>
   </section>
 

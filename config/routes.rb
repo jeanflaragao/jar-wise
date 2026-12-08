@@ -3,6 +3,9 @@ Rails.application.routes.draw do
 
   resources :budget_months, only: %i[new create show] do
     post :generate_obligations, on: :member
+    post :payments, on: :member, to: "cash_movements#create_payment"
+    post :confirm_cash_movement, on: :member, to: "cash_movements#confirm"
+    resources :cash_movements, only: :create
   end
   resources :recurrences, only: %i[new create]
 
